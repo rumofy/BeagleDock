@@ -48,6 +48,8 @@ const { openExternalUrl, parseExternalUrl } = require("./external-links");
 const { createNativeCommands } = require("./native-commands");
 const { setAutostart } = require("./autostart");
 const { listFiles, searchFiles } = require("./project-files");
+const { collectWorkspaceDiff } = require("./git-diff");
+const { createReviewNotesStore } = require("./review-notes");
 const { transcribeAudio, findLocalEngine } = require("./transcription");
 const { createSpeechModels } = require("./speech-models");
 const { inspectWorkspace, validateWorkspaceEdit } = require("./workspace-status");
@@ -1472,6 +1474,61 @@ module.exports.ready = app.whenReady().then(async () => {
 
   // Project list kept for a few seconds: the autocomplete queries on every keystroke.
   const projectFileCache = new Map();
+  const reviewNotes = createReviewNotesStore({
+    baseDir: app.getPath("userData"),
+    onUpdated: (sessionId, payload) =>
+      sendToRenderer("review-notes-updated", {
+        sessionId,
+        summary: payload.summary || null,
+        notes: payload.notes || [],
+      }),
+  });
+  app.on("before-quit", () => reviewNotes.closeAll());
+
+  handle("review-get-diff", async (_event, request) => {
+    try {
+      const cwd = validCwd(request?.cwd);
+      const repoOverrides = request?.repoOverrides && typeof request.repoOverrides === "object" ? request.repoOverrides : {};
+      const data = await collectWorkspaceDiff(cwd, { repoOverrides });
+      return { success: true, ...data };
+    } catch (e) {
+      return { success: false, error: e.message, cwd: request?.cwd || "", repos: [], totalFiles: 0, totalAdditions: 0, totalDeletions: 0 };
+    }
+  });
+
+  handle("review-get-notes", async (_event, request) => {
+    try {
+      const sessionId = String(request?.sessionId || "").trim();
+      if (!sessionId) return { success: true, summary: null, notes: [], path: "" };
+      const notesPath = reviewNotes.watchSession(sessionId);
+      const payload = reviewNotes.readPayload(sessionId);
+      return { success: true, summary: payload.summary, notes: payload.notes, path: notesPath };
+    } catch (e) {
+      return { success: false, error: e.message, summary: null, notes: [], path: "" };
+    }
+  });
+
+  handle("review-prepare-notes", async (_event, request) => {
+    try {
+      const sessionId = String(request?.sessionId || "").trim();
+      if (!sessionId) throw new Error("Missing session id");
+      const notesPath = reviewNotes.watchSession(sessionId);
+      return { success: true, path: notesPath };
+    } catch (e) {
+      return { success: false, error: e.message, path: "" };
+    }
+  });
+
+  handle("review-clear-notes", async (_event, request) => {
+    try {
+      const sessionId = String(request?.sessionId || "").trim();
+      if (sessionId) reviewNotes.clearNotes(sessionId);
+      return { success: true };
+    } catch (e) {
+      return { success: false, error: e.message };
+    }
+  });
+
   handle("search-project-files", async (_event, request) => {
     try {
       const cwd = validCwd(request?.cwd);

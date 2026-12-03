@@ -10,6 +10,9 @@ import {
   Code2,
   Settings2,
   X,
+  MessageSquare,
+  Columns2,
+  GitCompareArrows,
 } from "lucide-react";
 import { beagleApi, editorAvailable, shellAvailable, workspaceEditingAvailable } from "../../api/beagleApi";
 import { useApp } from "../../hooks/AppStateProvider";
@@ -103,6 +106,7 @@ export function ChatHeader() {
     handleTriggerHandoff,
     memoryStatus,
     cliTerminals,
+    review,
     isChangingWorkspace,
     currentMessages,
     setSessionArchived,
@@ -377,6 +381,61 @@ export function ChatHeader() {
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-[#1c1b18] text-white disabled:opacity-40">
             <Terminal size={14} />{t("terminal.start")}
           </button>
+        )}
+        {review.available && (
+          <div
+            role="group"
+            aria-label={t("review.viewModeLabel")}
+            className="inline-flex items-center gap-0.5 p-0.5 rounded-xl bg-[#ede9de] border border-[#d6cfbe]"
+          >
+            <button
+              type="button"
+              onClick={() => review.setViewMode("chat")}
+              title={terminalMode ? t("review.modeTerminalHint") : t("review.modeChatHint")}
+              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold transition ${
+                review.viewMode === "chat"
+                  ? "bg-[#1c1b18] text-white shadow-2xs"
+                  : "text-[#5c5446] hover:text-[#1c1b18]"
+              }`}
+            >
+              {terminalMode ? <Terminal size={12} /> : <MessageSquare size={12} />}
+              <span>{terminalMode ? t("review.modeTerminal") : t("review.modeChat")}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => review.setViewMode("split")}
+              title={t("review.modeSplitHint")}
+              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold transition ${
+                review.viewMode === "split"
+                  ? "bg-[#1c1b18] text-white shadow-2xs"
+                  : "text-[#5c5446] hover:text-[#1c1b18]"
+              }`}
+            >
+              <Columns2 size={12} />
+              <span>{t("review.modeSplit")}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => review.setViewMode("diff")}
+              title={t("review.modeDiffHint")}
+              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold transition ${
+                review.viewMode === "diff"
+                  ? "bg-[#1c1b18] text-white shadow-2xs"
+                  : "text-[#5c5446] hover:text-[#1c1b18]"
+              }`}
+            >
+              <GitCompareArrows size={12} />
+              <span>{t("review.modeDiff")}</span>
+              {(review.diffData?.totalFiles || 0) > 0 && (
+                <span className="text-[10px] font-extrabold px-1.5 py-0.2 rounded-full bg-amber-500 text-[#1c1b18]">
+                  {review.diffData!.totalFiles}
+                </span>
+              )}
+              {review.draftComments.length > 0 && (
+                <span className="w-1.5 h-1.5 rounded-full bg-indigo-500" />
+              )}
+            </button>
+          </div>
         )}
         {terminalMode && terminalStarted && <TerminalDictationButton />}
         <button

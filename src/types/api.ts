@@ -295,6 +295,7 @@ export type LiveTurn = StreamEvents["cli-turn-started"] & {
 
 export interface StreamEvents {
   "tools-update": ToolsUpdate;
+  "review-notes-updated": { sessionId: string; summary: ReviewSummary | null; notes: ReviewNote[] };
   "pty-data": { sessionId: string; data: string; pid?: number; shellId?: string };
   "pty-exit": { sessionId: string; [key: string]: unknown };
   /** CLI screen open in terminal mode (raw pty output). */
@@ -450,6 +451,13 @@ export interface BeagleAPI {
   pickDirectory(options?: { defaultPath?: string; title?: string }): Promise<PickDirectoryResult>;
   openInEditor(request: OpenInEditorRequest): Promise<OkResult>;
   searchProjectFiles(request: { cwd: string; query: string }): Promise<{ success: boolean; error?: string; files: string[] }>;
+  reviewGetDiff(request: {
+    cwd: string;
+    repoOverrides?: Record<string, ReviewRepoOverride>;
+  }): Promise<ReviewDiffResponse>;
+  reviewGetNotes(request: { sessionId: string }): Promise<{ success: boolean; error?: string; summary: ReviewSummary | null; notes: ReviewNote[]; path: string }>;
+  reviewPrepareNotes(request: { sessionId: string }): Promise<{ success: boolean; error?: string; path: string }>;
+  reviewClearNotes(request: { sessionId: string }): Promise<OkResult>;
   listWorkspaceStatus(): Promise<{ success: boolean; error?: string; workspaces: WorkspaceStatus[] }>;
   updateWorkspace(request: { id: string; name: string; path: string }): Promise<{ success: boolean; error?: string; workspace?: WorkspaceItem }>;
   deleteWorkspace(id: string): Promise<{ success: boolean; error?: string; removed?: boolean }>;
@@ -545,4 +553,87 @@ export interface AIMemoryTempCleanupResult {
   removed?: string[];
   failed?: { name: string; error: string }[];
   skipped?: string;
+}
+
+export type ReviewDiffMode = "working" | "branch";
+
+export interface ReviewRepoOverride {
+  mode?: ReviewDiffMode;
+  baseBranch?: string;
+}
+
+export interface ReviewDiffLine {
+  type: "add" | "del" | "context";
+  oldLine: number | null;
+  newLine: number | null;
+  content: string;
+}
+
+export interface ReviewDiffHunk {
+  header: string;
+  context: string;
+  oldStart: number;
+  oldLines: number;
+  newStart: number;
+  newLines: number;
+  lines: ReviewDiffLine[];
+}
+
+export interface ReviewDiffFile {
+  path: string;
+  oldPath: string | null;
+  status: "modified" | "added" | "deleted" | "renamed" | "untracked";
+  binary: boolean;
+  truncated: boolean;
+  additions: number;
+  deletions: number;
+  hunks: ReviewDiffHunk[];
+}
+
+export interface ReviewRepoDiff {
+  id: string;
+  name: string;
+  path: string;
+  currentBranch: string;
+  defaultBase: string;
+  branches: string[];
+  aheadCount: number;
+  mode: ReviewDiffMode;
+  baseBranch: string;
+  error: string | null;
+  stats: {
+    files: number;
+    additions: number;
+    deletions: number;
+  };
+  files: ReviewDiffFile[];
+}
+
+export interface ReviewDiffResponse {
+  success: boolean;
+  error?: string;
+  cwd: string;
+  repos: ReviewRepoDiff[];
+  totalFiles: number;
+  totalAdditions: number;
+  totalDeletions: number;
+}
+
+export type ReviewNoteKind = "why" | "tradeoff" | "risk";
+
+export interface ReviewSummary {
+  overview: string;
+  decisions: string[];
+  risks: string[];
+  testing: string;
+}
+
+export interface ReviewNote {
+  id: string;
+  repo: string;
+  file: string;
+  lineStart: number;
+  lineEnd: number;
+  kind: ReviewNoteKind;
+  body: string;
 }

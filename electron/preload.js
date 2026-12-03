@@ -65,6 +65,10 @@ contextBridge.exposeInMainWorld("beagleAPI", {
   pickDirectory: (options) => ipcRenderer.invoke("pick-directory", options),
   openInEditor: (request) => ipcRenderer.invoke("open-in-editor", request),
   searchProjectFiles: (request) => ipcRenderer.invoke("search-project-files", request),
+  reviewGetDiff: (request) => ipcRenderer.invoke("review-get-diff", request),
+  reviewGetNotes: (request) => ipcRenderer.invoke("review-get-notes", request),
+  reviewPrepareNotes: (request) => ipcRenderer.invoke("review-prepare-notes", request),
+  reviewClearNotes: (request) => ipcRenderer.invoke("review-clear-notes", request),
   listWorkspaceStatus: () => ipcRenderer.invoke("list-workspace-status"),
   updateWorkspace: (request) => ipcRenderer.invoke("update-workspace", request),
   deleteWorkspace: (id) => ipcRenderer.invoke("delete-workspace", id),
@@ -144,6 +148,7 @@ contextBridge.exposeInMainWorld("beagleAPI", {
         "remote-access-status",
         "chat-sync",
         "live-turns",
+        "review-notes-updated",
       ].includes(channel)
     )
       throw new Error("Event not allowed.");

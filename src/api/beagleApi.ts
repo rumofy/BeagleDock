@@ -19,6 +19,10 @@ export const workspaceEditingAvailable = (): boolean =>
 export const editorAvailable = (): boolean =>
   typeof window.beagleAPI?.openInEditor === "function";
 
+/** Pre-PR diff review is available when the backend exposes review IPC methods. */
+export const reviewAvailable = (): boolean =>
+  typeof window.beagleAPI?.reviewGetDiff === "function";
+
 /** Phone access only exists in the desktop app (the development browser bridge doesn't expose it). */
 /** The voice model is downloaded on the computer only (not from a paired phone). */
 export const dictationDownloadAvailable = (): boolean =>
@@ -87,6 +91,10 @@ export const beagleApi: BeagleAPI = {
   pickDirectory: (options) => backend().pickDirectory(options),
   openInEditor: (request) => backend().openInEditor(request),
   searchProjectFiles: (request) => backend().searchProjectFiles(request),
+  reviewGetDiff: (request) => backend().reviewGetDiff(request),
+  reviewGetNotes: (request) => backend().reviewGetNotes(request),
+  reviewPrepareNotes: (request) => backend().reviewPrepareNotes(request),
+  reviewClearNotes: (request) => backend().reviewClearNotes(request),
   listWorkspaceStatus: () => backend().listWorkspaceStatus(),
   updateWorkspace: (request) => backend().updateWorkspace(request),
   deleteWorkspace: (id) => backend().deleteWorkspace(id),
