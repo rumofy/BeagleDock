@@ -115,18 +115,25 @@ export function useCliTerminals(setAppError: (message: string) => void, enabled:
 
   /** Pastes text into the CLI (dictation, handoff); `submit` presses Enter afterwards, as a person would. */
   const pasteToTerminal = useCallback(
-    async (sessionId: string, text: string, submit = false) => {
+    async (sessionId: string, text: string, submit = false): Promise<boolean> => {
       const paste = pasters.current.get(sessionId);
       try {
-        if (paste) paste(text);
-        else await beagleApi.cliTerminalWrite({ sessionId, data: bracketed(text) });
+        if (paste) {
+          paste(text);
+        } else {
+          const writeRes = await beagleApi.cliTerminalWrite({ sessionId, data: bracketed(text) });
+          if (writeRes && writeRes.ok === false) return false;
+        }
         // The CLI must finish receiving the paste before Enter; sent together, it would become part of the text.
         if (submit) {
           await new Promise((resolve) => setTimeout(resolve, 200));
-          await beagleApi.cliTerminalWrite({ sessionId, data: "\r" });
+          const enterRes = await beagleApi.cliTerminalWrite({ sessionId, data: "\r" });
+          if (enterRes && enterRes.ok === false) return false;
         }
+        return true;
       } catch (error) {
         setAppError((error as Error).message);
+        return false;
       }
     },
     [setAppError],

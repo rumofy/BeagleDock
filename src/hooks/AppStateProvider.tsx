@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { backendAvailable, beagleApi } from "../api/beagleApi";
 import { useMaintenanceChat } from "../features/memory/useMaintenanceChat";
+import { useReviewSession } from "../features/review/useReviewSession";
 import { useApprovals } from "./useApprovals";
 import { useComposer } from "./useComposer";
 import { useHistoryActions } from "./useHistoryActions";
@@ -77,6 +78,24 @@ function useAppStateValue() {
     setAppError,
     setActiveTab,
   });
+  const currentTerminalMode = cliTerminals.isTerminal(sessions.currentSession?.id);
+  const currentTerminalState = sessions.currentSession
+    ? cliTerminals.terminals[sessions.currentSession.id]
+    : undefined;
+  const review = useReviewSession({
+    currentSession: sessions.currentSession,
+    currentMessages: sessions.currentMessages,
+    terminalMode: currentTerminalMode,
+    terminalStarted:
+      !!sessions.currentSession &&
+      (cliTerminals.hasStarted(sessions.currentSession.id) ||
+        cliTerminals.isOpening(sessions.currentSession.id)),
+    terminalStatus: currentTerminalState?.status,
+    isExecutingPrompt: sessions.isExecutingPrompt,
+    sendPrompt: sessions.sendPrompt,
+    pasteToTerminal: cliTerminals.pasteToTerminal,
+    setAppError,
+  });
 
   // State saved in SQLite (workspaces, settings, sessions and messages)
   const { setSettings } = settings;
@@ -145,6 +164,7 @@ function useAppStateValue() {
     ...composer,
     ...historyActions,
     ...maintenance,
+    review,
     cliTerminals,
     locale,
     ptyScrollRef,

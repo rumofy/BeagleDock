@@ -22,11 +22,13 @@ import { TerminalHeader } from "./features/terminal/TerminalHeader";
 import { TerminalTab } from "./features/terminal/TerminalTab";
 import { CliTerminalView } from "./features/terminal/CliTerminalView";
 import { CliTerminalStart } from "./features/terminal/CliTerminalStart";
+import { ReviewPanel } from "./features/review/ReviewPanel";
 
 import { t } from "./i18n";
 function AppShell() {
-  const { activeTab, appError, setAppError, settings, currentSession, cliTerminals } = useApp();
+  const { activeTab, appError, setAppError, settings, currentSession, cliTerminals, review } = useApp();
   const terminalMode = cliTerminals.isTerminal(currentSession?.id);
+  const effectiveViewMode = review.available ? review.viewMode : "chat";
   useTheme(settings.theme);
   const chatAreaRef = useRef<HTMLDivElement>(null);
 
@@ -66,14 +68,30 @@ function AppShell() {
           ref={chatAreaRef}
           className="flex-1 overflow-hidden relative flex flex-col bg-[#fcfbfa]"
         >
-          {activeTab === "chat" &&
-            (terminalMode && currentSession ? (
-              currentSession.nativeSessionId || currentSession.cwdLocked || cliTerminals.hasStarted(currentSession.id) || cliTerminals.isOpening(currentSession.id)
-                ? <CliTerminalView key={currentSession.id} session={currentSession} />
-                : <CliTerminalStart />
-            ) : (
-              <ChatView />
-            ))}
+          {activeTab === "chat" && (
+            <div className="flex-1 flex overflow-hidden min-h-0">
+              <div
+                className={
+                  effectiveViewMode === "diff"
+                    ? "hidden"
+                    : effectiveViewMode === "split"
+                      ? "w-[42%] min-w-[360px] shrink-0 border-r border-[#ece7db] flex flex-col overflow-hidden"
+                      : "flex-1 flex flex-col overflow-hidden min-w-0"
+                }
+              >
+                {terminalMode && currentSession ? (
+                  currentSession.nativeSessionId || currentSession.cwdLocked || cliTerminals.hasStarted(currentSession.id) || cliTerminals.isOpening(currentSession.id)
+                    ? <CliTerminalView key={currentSession.id} session={currentSession} />
+                    : <CliTerminalStart />
+                ) : (
+                  <ChatView />
+                )}
+              </div>
+              {effectiveViewMode !== "chat" && (
+                <ReviewPanel compact={effectiveViewMode === "split"} />
+              )}
+            </div>
+          )}
           {!terminalMode && <FloatingTerminal containerRef={chatAreaRef} />}
           {activeTab === "memory" && <MemoryTab />}
           {activeTab === "terminal" && <TerminalTab />}

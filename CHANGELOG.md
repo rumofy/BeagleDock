@@ -4,6 +4,12 @@ All notable changes to BeagleDock are recorded here. The format follows [Keep a 
 
 ## [Unreleased]
 
+## [0.20.0] - 2026-12-03
+
+### Added
+
+- Pre-PR diff review directly inside conversations, with a header switch between Chat/CLI, Split, and fullscreen Diff views. Discovers changed repositories in multi-repo workspaces, compares against local changes or server (`origin`) branches via searchable project and branch pickers, supports unified and side-by-side diffs, reviewed file tracking, quick "Open in VS Code", macro AI walkthrough + inline hunk annotations, and batched single/multi-line review comments sent straight back to the active Claude Code, Codex CLI, or Antigravity session.
+
 ## [0.19.4] - 2026-11-20
 
 ### Fixed
@@ -501,7 +507,8 @@ Primeira versão do **BeagleDock — Multi-CLI for Developers**.
 - Dados, identidade do cofre e identificadores internos anteriores preservados por compatibilidade.
 - Pacotes sem assinatura de código nesta versão; execução real das três CLIs em Windows e macOS ainda requer validação nessas plataformas.
 
-[Unreleased]: https://github.com/rumofy/BeagleDock/compare/v0.19.4...HEAD
+[Unreleased]: https://github.com/rumofy/BeagleDock/compare/v0.20.0...HEAD
+[0.20.0]: https://github.com/rumofy/BeagleDock/compare/v0.19.4...v0.20.0
 [0.19.4]: https://github.com/rumofy/BeagleDock/compare/v0.19.3...v0.19.4
 [0.19.3]: https://github.com/rumofy/BeagleDock/compare/v0.19.2...v0.19.3
 [0.19.2]: https://github.com/rumofy/BeagleDock/compare/v0.19.1...v0.19.2
