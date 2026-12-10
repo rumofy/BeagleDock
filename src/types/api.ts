@@ -458,6 +458,11 @@ export interface BeagleAPI {
   reviewGetNotes(request: { sessionId: string }): Promise<{ success: boolean; error?: string; summary: ReviewSummary | null; notes: ReviewNote[]; path: string }>;
   reviewPrepareNotes(request: { sessionId: string }): Promise<{ success: boolean; error?: string; path: string }>;
   reviewClearNotes(request: { sessionId: string }): Promise<OkResult>;
+  dockerSnapshot(): Promise<DockerSnapshot>;
+  dockerAction(request: { action: DockerAction; ids: string[] }): Promise<OkResult>;
+  /** Starts a compose stack in dependency order. */
+  dockerStartProject(request: { project: string }): Promise<OkResult>;
+  dockerLogs(request: { id: string }): Promise<{ success: boolean; error?: string; text: string }>;
   listWorkspaceStatus(): Promise<{ success: boolean; error?: string; workspaces: WorkspaceStatus[] }>;
   updateWorkspace(request: { id: string; name: string; path: string }): Promise<{ success: boolean; error?: string; workspace?: WorkspaceItem }>;
   deleteWorkspace(id: string): Promise<{ success: boolean; error?: string; removed?: boolean }>;
@@ -636,4 +641,40 @@ export interface ReviewNote {
   lineEnd: number;
   kind: ReviewNoteKind;
   body: string;
+}
+
+export type DockerAction = "stop" | "start" | "restart" | "unpause";
+export type DockerContainerState = "running" | "restarting" | "paused" | "created" | "exited" | "dead" | "removing";
+export type DockerStatus = "ok" | "not-installed" | "permission" | "daemon-down" | "error";
+
+export interface DockerContainer {
+  id: string;
+  name: string;
+  image: string;
+  state: DockerContainerState;
+  status: string;
+  /** Published ports as "host:container". */
+  ports: string[];
+  /** Compose project (empty when the container doesn't belong to one). */
+  project: string;
+  workingDir: string;
+  service: string;
+  memoryBytes: number;
+  cpuPercent: number;
+}
+
+export interface DockerSnapshot {
+  status: DockerStatus;
+  error?: string;
+  containers: DockerContainer[];
+  /** Memory the containers compete for: the machine's on native Linux, the VM's with Docker Desktop. */
+  memoryTotalBytes: number;
+  /**
+   * Memory in use by everything on the machine (native Linux only). Null with Docker Desktop,
+   * where the containers' own use is what counts against the VM's limit.
+   */
+  systemUsedBytes: number | null;
+  /** False when `docker stats` failed: the list is shown without memory and CPU. */
+  metrics: boolean;
+  takenAt: number;
 }

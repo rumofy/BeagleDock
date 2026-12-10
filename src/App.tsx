@@ -22,6 +22,8 @@ import { TerminalHeader } from "./features/terminal/TerminalHeader";
 import { TerminalTab } from "./features/terminal/TerminalTab";
 import { CliTerminalView } from "./features/terminal/CliTerminalView";
 import { CliTerminalStart } from "./features/terminal/CliTerminalStart";
+import { DockerHeader } from "./features/docker/DockerHeader";
+import { DockerTab } from "./features/docker/DockerTab";
 import { ReviewPanel } from "./features/review/ReviewPanel";
 
 import { t } from "./i18n";
@@ -50,6 +52,7 @@ function AppShell() {
           {activeTab === "chat" && <ChatHeader />}
           {activeTab === "memory" && <MemoryHeader />}
           {activeTab === "terminal" && <TerminalHeader />}
+          {activeTab === "docker" && <DockerHeader />}
           {activeTab === "settings" && <SettingsHeader />}
         </header>
 
@@ -95,6 +98,7 @@ function AppShell() {
           {!terminalMode && <FloatingTerminal containerRef={chatAreaRef} />}
           {activeTab === "memory" && <MemoryTab />}
           {activeTab === "terminal" && <TerminalTab />}
+          {activeTab === "docker" && <DockerTab />}
           {activeTab === "settings" && <SettingsTab />}
         </div>
       </main>

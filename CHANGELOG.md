@@ -4,6 +4,12 @@ All notable changes to BeagleDock are recorded here. The format follows [Keep a 
 
 ## [Unreleased]
 
+## [0.21.0] - 2026-12-10
+
+### Added
+
+- A Docker screen to see every container grouped by compose project, with live memory and CPU use, and to start, stop, restart or resume containers, whole stacks or everything at once. Stopping is one click with an Undo, "Stop all" shows how much memory it frees, starting a large stack asks first, and stacks start in their dependency order. On Linux the memory warning counts everything running on the machine, not only the containers, and offers to stop the heaviest ones. Works on Linux and Windows (Docker Desktop), and explains when Docker isn't installed, isn't running or the user lacks permission.
+
 ## [0.20.0] - 2026-12-03
 
 ### Added
@@ -507,7 +513,8 @@ Primeira versão do **BeagleDock — Multi-CLI for Developers**.
 - Dados, identidade do cofre e identificadores internos anteriores preservados por compatibilidade.
 - Pacotes sem assinatura de código nesta versão; execução real das três CLIs em Windows e macOS ainda requer validação nessas plataformas.
 
-[Unreleased]: https://github.com/rumofy/BeagleDock/compare/v0.20.0...HEAD
+[Unreleased]: https://github.com/rumofy/BeagleDock/compare/v0.21.0...HEAD
+[0.21.0]: https://github.com/rumofy/BeagleDock/compare/v0.20.0...v0.21.0
 [0.20.0]: https://github.com/rumofy/BeagleDock/compare/v0.19.4...v0.20.0
 [0.19.4]: https://github.com/rumofy/BeagleDock/compare/v0.19.3...v0.19.4
 [0.19.3]: https://github.com/rumofy/BeagleDock/compare/v0.19.2...v0.19.3

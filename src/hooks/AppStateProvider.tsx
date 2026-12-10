@@ -14,6 +14,7 @@ import { useSettings } from "./useSettings";
 import { useInstalledSkills } from "./useInstalledSkills";
 import { useUi } from "./useUi";
 import { useCliTerminals } from "./useCliTerminals";
+import { useDocker } from "../features/docker/useDocker";
 import { useUserProfile } from "./useUserProfile";
 import { useWorkspaces } from "./useWorkspaces";
 import { resolveLocale, setLocale, t } from "../i18n";
@@ -37,6 +38,7 @@ function useAppStateValue() {
   setLocale(locale);
   const cliTerminals = useCliTerminals(setAppError, settings.settings.conversationMode !== "chat");
   const approvals = useApprovals(setAppError);
+  const docker = useDocker(ui.activeTab === "docker");
   const library = useInstalledSkills();
   const memory = useMemoryStatus();
   const sessions = useSessions({
@@ -166,6 +168,7 @@ function useAppStateValue() {
     ...maintenance,
     review,
     cliTerminals,
+    docker,
     locale,
     ptyScrollRef,
     fullPtyScrollRef,

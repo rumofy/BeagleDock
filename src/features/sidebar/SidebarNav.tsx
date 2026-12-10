@@ -1,4 +1,5 @@
 import {
+  Container,
   Terminal,
   BrainCircuit,
   History,
@@ -7,6 +8,13 @@ import {
 import { useApp } from "../../hooks/AppStateProvider";
 
 import { t } from "../../i18n";
+import { formatBytes, pressureLevel, sumMemory, usedMemory } from "../docker/dockerUtils";
+
+const BADGE = {
+  ok: "text-emerald-800 bg-emerald-100",
+  warn: "text-amber-800 bg-amber-100",
+  critical: "text-rose-800 bg-rose-100",
+} as const;
 export function SidebarNav() {
   const {
     activeTab,
@@ -18,7 +26,14 @@ export function SidebarNav() {
     memoryStatus,
     refreshAIMemoryExplorer,
     cliTerminals,
+    docker,
   } = useApp();
+  // The badge shows the containers' memory; its color follows the memory pressure that counts
+  // (the whole machine's on native Linux).
+  const dockerUsed = sumMemory(docker.snapshot.containers);
+  const dockerLevel = pressureLevel(usedMemory(docker.snapshot), docker.snapshot.memoryTotalBytes);
+  // Always listed on the desktop: opening the screen retries when Docker was missing or stopped.
+  const dockerReady = docker.available;
   // Running shells: commands running now in any conversation (the same as the shell tabs).
   const runningShells = Object.values(cliTerminals.terminals).filter((terminal) => terminal.status === "running").length + Object.values(messages).reduce(
     (total, list) =>
@@ -71,6 +86,30 @@ export function SidebarNav() {
                   : t("nav.shellsRunning", { running: runningShells })}
               </span>
             </button>
+
+            {dockerReady && (
+              <button
+                onClick={() => setActiveTab("docker")}
+                className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold transition ${
+                  activeTab === "docker"
+                    ? "bg-[#dfdacd] text-[#181715] shadow-xs"
+                    : "text-[#5d5648] hover:bg-[#e4dec9]"
+                }`}
+              >
+                <div className="flex items-center gap-2">
+                  <Container size={16} className="text-[#847b6a]" />
+                  <span>{t("nav.docker")}</span>
+                </div>
+                {docker.loaded && docker.snapshot.status === "ok" && docker.snapshot.metrics && (
+                  <span
+                    className={`font-mono text-[10px] px-1.5 py-0.5 rounded-full ${BADGE[dockerLevel]}`}
+                    title={t("docker.badge.title")}
+                  >
+                    {formatBytes(dockerUsed)}
+                  </span>
+                )}
+              </button>
+            )}
 
             {/* SHORTCUT: SAVED SKILLS (Ctrl+K) */}
             <button

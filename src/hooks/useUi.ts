@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-export type AppTab = "chat" | "memory" | "terminal" | "settings";
+export type AppTab = "chat" | "memory" | "terminal" | "docker" | "settings";
 
 /** Navigation, global notice and modal visibility. */
 export function useUi() {
