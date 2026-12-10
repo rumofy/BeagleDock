@@ -458,6 +458,9 @@ export interface BeagleAPI {
   reviewGetNotes(request: { sessionId: string }): Promise<{ success: boolean; error?: string; summary: ReviewSummary | null; notes: ReviewNote[]; path: string }>;
   reviewPrepareNotes(request: { sessionId: string }): Promise<{ success: boolean; error?: string; path: string }>;
   reviewClearNotes(request: { sessionId: string }): Promise<OkResult>;
+  dockerSnapshot(): Promise<DockerSnapshot>;
+  dockerAction(request: { action: DockerAction; ids: string[] }): Promise<OkResult>;
+  dockerLogs(request: { id: string }): Promise<{ success: boolean; error?: string; text: string }>;
   listWorkspaceStatus(): Promise<{ success: boolean; error?: string; workspaces: WorkspaceStatus[] }>;
   updateWorkspace(request: { id: string; name: string; path: string }): Promise<{ success: boolean; error?: string; workspace?: WorkspaceItem }>;
   deleteWorkspace(id: string): Promise<{ success: boolean; error?: string; removed?: boolean }>;
@@ -636,4 +639,33 @@ export interface ReviewNote {
   lineEnd: number;
   kind: ReviewNoteKind;
   body: string;
+}
+
+export type DockerAction = "stop" | "kill" | "start" | "restart";
+export type DockerContainerState = "running" | "restarting" | "paused" | "created" | "exited" | "dead" | "removing";
+export type DockerStatus = "ok" | "not-installed" | "permission" | "daemon-down" | "error";
+
+export interface DockerContainer {
+  id: string;
+  name: string;
+  image: string;
+  state: DockerContainerState;
+  status: string;
+  /** Published ports as "host:container". */
+  ports: string[];
+  /** Compose project (empty when the container doesn't belong to one). */
+  project: string;
+  workingDir: string;
+  service: string;
+  memoryBytes: number;
+  cpuPercent: number;
+}
+
+export interface DockerSnapshot {
+  status: DockerStatus;
+  error?: string;
+  containers: DockerContainer[];
+  /** Memory the Docker engine has (the VM's with Docker Desktop), or the machine's as a fallback. */
+  memoryTotalBytes: number;
+  takenAt: number;
 }

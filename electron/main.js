@@ -49,6 +49,7 @@ const { createNativeCommands } = require("./native-commands");
 const { setAutostart } = require("./autostart");
 const { listFiles, searchFiles } = require("./project-files");
 const { collectWorkspaceDiff } = require("./git-diff");
+const { createDockerService } = require("./docker");
 const { createReviewNotesStore } = require("./review-notes");
 const { transcribeAudio, findLocalEngine } = require("./transcription");
 const { createSpeechModels } = require("./speech-models");
@@ -1484,6 +1485,25 @@ module.exports.ready = app.whenReady().then(async () => {
       }),
   });
   app.on("before-quit", () => reviewNotes.closeAll());
+
+  // Docker control. Desktop only: it is not part of the phone bridge's allowed methods.
+  const docker = createDockerService();
+  handle("docker-snapshot", () => docker.snapshot());
+  handle("docker-action", async (_event, request) => {
+    try {
+      await docker.act(String(request?.action || ""), request?.ids);
+      return { success: true };
+    } catch (e) {
+      return { success: false, error: e.message };
+    }
+  });
+  handle("docker-logs", async (_event, request) => {
+    try {
+      return { success: true, text: await docker.logs(request?.id) };
+    } catch (e) {
+      return { success: false, error: e.message, text: "" };
+    }
+  });
 
   handle("review-get-diff", async (_event, request) => {
     try {

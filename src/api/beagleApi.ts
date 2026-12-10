@@ -23,6 +23,10 @@ export const editorAvailable = (): boolean =>
 export const reviewAvailable = (): boolean =>
   typeof window.beagleAPI?.reviewGetDiff === "function";
 
+/** Docker control runs on the computer only (not from a paired phone). */
+export const dockerAvailable = (): boolean =>
+  typeof window.beagleAPI?.dockerSnapshot === "function";
+
 /** Phone access only exists in the desktop app (the development browser bridge doesn't expose it). */
 /** The voice model is downloaded on the computer only (not from a paired phone). */
 export const dictationDownloadAvailable = (): boolean =>
@@ -95,6 +99,9 @@ export const beagleApi: BeagleAPI = {
   reviewGetNotes: (request) => backend().reviewGetNotes(request),
   reviewPrepareNotes: (request) => backend().reviewPrepareNotes(request),
   reviewClearNotes: (request) => backend().reviewClearNotes(request),
+  dockerSnapshot: () => backend().dockerSnapshot(),
+  dockerAction: (request) => backend().dockerAction(request),
+  dockerLogs: (request) => backend().dockerLogs(request),
   listWorkspaceStatus: () => backend().listWorkspaceStatus(),
   updateWorkspace: (request) => backend().updateWorkspace(request),
   deleteWorkspace: (id) => backend().deleteWorkspace(id),
