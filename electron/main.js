@@ -1497,6 +1497,14 @@ module.exports.ready = app.whenReady().then(async () => {
       return { success: false, error: e.message };
     }
   });
+  handle("docker-start-project", async (_event, request) => {
+    try {
+      await docker.startProject(request?.project);
+      return { success: true };
+    } catch (e) {
+      return { success: false, error: e.message };
+    }
+  });
   handle("docker-logs", async (_event, request) => {
     try {
       return { success: true, text: await docker.logs(request?.id) };

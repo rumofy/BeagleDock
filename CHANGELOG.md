@@ -8,7 +8,7 @@ All notable changes to BeagleDock are recorded here. The format follows [Keep a 
 
 ### Added
 
-- A Docker screen to see every container grouped by compose project, with live memory and CPU use against the memory Docker has, and to start, stop and restart containers, whole stacks or everything at once. Stopping is one click with an Undo, "Stop all" shows how much memory it frees, and a warning offers to stop the 3 heaviest containers when memory runs short. Works on Linux and Windows, and explains when Docker isn't installed, isn't running or the user lacks permission.
+- A Docker screen to see every container grouped by compose project, with live memory and CPU use, and to start, stop, restart or resume containers, whole stacks or everything at once. Stopping is one click with an Undo, "Stop all" shows how much memory it frees, starting a large stack asks first, and stacks start in their dependency order. On Linux the memory warning counts everything running on the machine, not only the containers, and offers to stop the heaviest ones. Works on Linux and Windows (Docker Desktop), and explains when Docker isn't installed, isn't running or the user lacks permission.
 
 ## [0.20.0] - 2026-12-03
 

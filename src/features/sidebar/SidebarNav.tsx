@@ -8,7 +8,7 @@ import {
 import { useApp } from "../../hooks/AppStateProvider";
 
 import { t } from "../../i18n";
-import { formatBytes, pressureLevel, sumMemory } from "../docker/dockerUtils";
+import { formatBytes, pressureLevel, sumMemory, usedMemory } from "../docker/dockerUtils";
 
 const BADGE = {
   ok: "text-emerald-800 bg-emerald-100",
@@ -28,9 +28,12 @@ export function SidebarNav() {
     cliTerminals,
     docker,
   } = useApp();
+  // The badge shows the containers' memory; its color follows the memory pressure that counts
+  // (the whole machine's on native Linux).
   const dockerUsed = sumMemory(docker.snapshot.containers);
-  const dockerLevel = pressureLevel(dockerUsed, docker.snapshot.memoryTotalBytes);
-  const dockerReady = docker.available && docker.loaded && docker.snapshot.status !== "not-installed";
+  const dockerLevel = pressureLevel(usedMemory(docker.snapshot), docker.snapshot.memoryTotalBytes);
+  // Always listed on the desktop: opening the screen retries when Docker was missing or stopped.
+  const dockerReady = docker.available;
   // Running shells: commands running now in any conversation (the same as the shell tabs).
   const runningShells = Object.values(cliTerminals.terminals).filter((terminal) => terminal.status === "running").length + Object.values(messages).reduce(
     (total, list) =>
@@ -97,12 +100,12 @@ export function SidebarNav() {
                   <Container size={16} className="text-[#847b6a]" />
                   <span>{t("nav.docker")}</span>
                 </div>
-                {docker.snapshot.status === "ok" && (
+                {docker.loaded && docker.snapshot.status === "ok" && docker.snapshot.metrics && (
                   <span
                     className={`font-mono text-[10px] px-1.5 py-0.5 rounded-full ${BADGE[dockerLevel]}`}
                     title={t("docker.badge.title")}
                   >
-                    {formatBytes(dockerUsed)} / {formatBytes(docker.snapshot.memoryTotalBytes)}
+                    {formatBytes(dockerUsed)}
                   </span>
                 )}
               </button>

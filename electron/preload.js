@@ -71,6 +71,7 @@ contextBridge.exposeInMainWorld("beagleAPI", {
   reviewClearNotes: (request) => ipcRenderer.invoke("review-clear-notes", request),
   dockerSnapshot: () => ipcRenderer.invoke("docker-snapshot"),
   dockerAction: (request) => ipcRenderer.invoke("docker-action", request),
+  dockerStartProject: (request) => ipcRenderer.invoke("docker-start-project", request),
   dockerLogs: (request) => ipcRenderer.invoke("docker-logs", request),
   listWorkspaceStatus: () => ipcRenderer.invoke("list-workspace-status"),
   updateWorkspace: (request) => ipcRenderer.invoke("update-workspace", request),

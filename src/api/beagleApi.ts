@@ -101,6 +101,7 @@ export const beagleApi: BeagleAPI = {
   reviewClearNotes: (request) => backend().reviewClearNotes(request),
   dockerSnapshot: () => backend().dockerSnapshot(),
   dockerAction: (request) => backend().dockerAction(request),
+  dockerStartProject: (request) => backend().dockerStartProject(request),
   dockerLogs: (request) => backend().dockerLogs(request),
   listWorkspaceStatus: () => backend().listWorkspaceStatus(),
   updateWorkspace: (request) => backend().updateWorkspace(request),

@@ -14,6 +14,7 @@ import {
   pressureLevel,
   sumCpu,
   sumMemory,
+  usedMemory,
 } from "./dockerUtils";
 
 const LEVEL_BAR = { ok: "bg-emerald-500", warn: "bg-amber-500", critical: "bg-rose-500" } as const;
@@ -61,13 +62,18 @@ function ContainerRow({ container, totalMemory }: { container: DockerContainer; 
         <div className="min-w-0 flex-1">
           <div className="text-xs font-bold text-[#1c1b18] truncate" title={container.name}>
             {container.service || container.name}
+            {container.state !== "running" && live && (
+              <span className="ml-2 text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800">
+                {stateLabel(container)}
+              </span>
+            )}
           </div>
           <div className="text-[10px] font-mono text-[#8a8170] truncate" title={container.image}>
             {container.image}
             {container.ports.length > 0 && ` · ${container.ports.join(" ")}`}
           </div>
         </div>
-        {live ? (
+        {live && docker.snapshot.metrics ? (
           <div className="w-40 shrink-0 space-y-1 text-[10px] font-mono text-[#5d5648]">
             <div className="flex justify-between" title={t("docker.container.memory")}>
               <span className={heavy ? "font-bold text-rose-700" : ""}>{formatBytes(container.memoryBytes)}</span>
@@ -76,14 +82,26 @@ function ContainerRow({ container, totalMemory }: { container: DockerContainer; 
             <Meter value={container.memoryBytes} total={totalMemory} className={heavy ? LEVEL_BAR.critical : LEVEL_BAR.ok} />
           </div>
         ) : (
-          <span className="text-[10px] font-bold text-[#8a8170]">{stateLabel(container)}</span>
+          <span className="text-[10px] font-bold text-[#8a8170]">{live ? "—" : stateLabel(container)}</span>
         )}
         <div className="flex items-center gap-1 shrink-0">
+          {container.state === "paused" && (
+            <button
+              type="button"
+              disabled={docker.busy}
+              onClick={() => void docker.start([container])}
+              className="p-1.5 rounded-lg text-emerald-800 hover:bg-emerald-50 disabled:opacity-40"
+              title={t("docker.container.resume")}
+              aria-label={`${t("docker.container.resume")} ${container.name}`}
+            >
+              <Play size={13} />
+            </button>
+          )}
           {live ? (
             <button
               type="button"
               disabled={docker.busy}
-              onClick={() => void docker.run("stop", [container])}
+              onClick={() => void docker.stop([container])}
               className="p-1.5 rounded-lg text-rose-700 hover:bg-rose-50 disabled:opacity-40"
               title={t("docker.container.stop")}
               aria-label={`${t("docker.container.stop")} ${container.name}`}
@@ -94,7 +112,7 @@ function ContainerRow({ container, totalMemory }: { container: DockerContainer; 
             <button
               type="button"
               disabled={docker.busy}
-              onClick={() => void docker.run("start", [container])}
+              onClick={() => void docker.start([container])}
               className="p-1.5 rounded-lg text-emerald-800 hover:bg-emerald-50 disabled:opacity-40"
               title={t("docker.container.start")}
               aria-label={`${t("docker.container.start")} ${container.name}`}
@@ -102,11 +120,11 @@ function ContainerRow({ container, totalMemory }: { container: DockerContainer; 
               <Play size={13} />
             </button>
           )}
-          {live && (
+          {live && container.state !== "paused" && (
             <button
               type="button"
               disabled={docker.busy}
-              onClick={() => void docker.run("restart", [container])}
+              onClick={() => void docker.restart(container)}
               className="p-1.5 rounded-lg text-[#5d5648] hover:bg-[#e4dec9] disabled:opacity-40"
               title={t("docker.container.restart")}
               aria-label={`${t("docker.container.restart")} ${container.name}`}
@@ -137,7 +155,14 @@ function ContainerRow({ container, totalMemory }: { container: DockerContainer; 
 function GroupCard({ group, tag, totalMemory }: { group: DockerGroup; tag: "current" | "other" | null; totalMemory: number }) {
   const { docker } = useApp();
   const [open, setOpen] = useState(true);
+  const [confirmStart, setConfirmStart] = useState(false);
   const name = group.project || t("docker.group.noProject");
+  // Starting a big stack at once is what freezes a short-on-memory machine: ask first.
+  const toStart = group.stoppedIds.length;
+  const startStack = () => {
+    setConfirmStart(false);
+    void docker.startStack(group);
+  };
   return (
     <section className="rounded-2xl border border-[#e5dfd0] bg-white overflow-hidden">
       <header className="flex items-center gap-2 px-4 py-2.5 bg-[#f7f5ef]">
@@ -166,7 +191,7 @@ function GroupCard({ group, tag, totalMemory }: { group: DockerGroup; tag: "curr
           <button
             type="button"
             disabled={docker.busy}
-            onClick={() => void docker.run("stop", group.containers.filter(isLive))}
+            onClick={() => void docker.stop(group.containers)}
             className="px-2.5 py-1 rounded-lg text-[11px] font-bold text-rose-700 bg-rose-50 hover:bg-rose-100 disabled:opacity-40 shrink-0"
           >
             {t("docker.group.stop")}
@@ -175,13 +200,38 @@ function GroupCard({ group, tag, totalMemory }: { group: DockerGroup; tag: "curr
           <button
             type="button"
             disabled={docker.busy}
-            onClick={() => void docker.run("start", group.containers)}
+            onClick={() => (toStart > 3 ? setConfirmStart(true) : startStack())}
             className="px-2.5 py-1 rounded-lg text-[11px] font-bold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 disabled:opacity-40 shrink-0"
           >
             {t("docker.group.start")}
           </button>
         )}
       </header>
+      {confirmStart && (
+        <div
+          role="alertdialog"
+          aria-label={tn("docker.group.startConfirm", toStart, { name })}
+          className="px-4 py-3 border-t border-amber-200 bg-amber-50 flex flex-wrap items-center gap-3"
+          onKeyDown={(e) => e.key === "Escape" && setConfirmStart(false)}
+        >
+          <span className="text-xs font-bold text-amber-900 flex-1">{tn("docker.group.startConfirm", toStart, { name })}</span>
+          <button
+            type="button"
+            autoFocus
+            onClick={startStack}
+            className="px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-600 hover:bg-amber-700 text-white"
+          >
+            {t("docker.group.start")}
+          </button>
+          <button
+            type="button"
+            onClick={() => setConfirmStart(false)}
+            className="px-3 py-1.5 rounded-xl text-xs font-bold bg-white hover:bg-[#f1ede1] text-[#36322b] border border-[#e5dfd0]"
+          >
+            {t("docker.cancel")}
+          </button>
+        </div>
+      )}
       {open && (
         <ul>
           {group.containers.map((container) => (
@@ -228,10 +278,12 @@ export function DockerTab() {
 
   const containers = snapshot.containers;
   const running = useMemo(() => containers.filter(isLive), [containers]);
-  const usedMemory = sumMemory(containers);
+  const containersMemory = sumMemory(containers);
+  const used = usedMemory(snapshot);
   const total = snapshot.memoryTotalBytes;
-  const level = pressureLevel(usedMemory, total);
-  const percent = total > 0 ? Math.round((usedMemory / total) * 100) : 0;
+  const level = pressureLevel(used, total);
+  const asPercent = (bytes: number) => (total > 0 ? Math.round((bytes / total) * 100) : 0);
+  const percent = asPercent(used);
 
   const groups = useMemo(() => {
     const needle = query.trim().toLowerCase();
@@ -264,7 +316,7 @@ export function DockerTab() {
   const stopHeaviest = heaviest(containers, 3);
   const stopAll = async () => {
     setConfirmAll(false);
-    await docker.run("stop", running);
+    await docker.stop(running);
   };
 
   return (
@@ -275,16 +327,24 @@ export function DockerTab() {
             <div className="flex items-baseline justify-between">
               <span className="text-[10px] font-bold uppercase tracking-wide text-[#8a8170]">{t("docker.summary.memory")}</span>
               <span className={`text-sm font-bold font-mono ${LEVEL_TEXT[level]}`}>
-                {t("docker.summary.memoryOf", { used: formatBytes(usedMemory), total: formatBytes(total) })}
+                {t("docker.summary.memoryOf", { used: formatBytes(used), total: formatBytes(total) })}
               </span>
             </div>
             <div className="relative mt-2">
-              <Meter value={usedMemory} total={total} className={LEVEL_BAR[level]} />
+              <div className="h-1.5 rounded-full bg-[#e7e1d2] overflow-hidden flex">
+                <div className={`h-full ${LEVEL_BAR[level]}`} style={{ width: `${Math.min(100, asPercent(containersMemory))}%` }} />
+                <div
+                  className={`h-full ${LEVEL_BAR[level]} opacity-40`}
+                  style={{ width: `${Math.max(0, Math.min(100, asPercent(used)) - Math.min(100, asPercent(containersMemory)))}%` }}
+                />
+              </div>
               <span className="absolute top-[-2px] h-2.5 w-px bg-amber-500/70" style={{ left: "70%" }} />
               <span className="absolute top-[-2px] h-2.5 w-px bg-rose-500/70" style={{ left: "85%" }} />
             </div>
             <div className="mt-1 text-[10px] text-[#8a8170]">
-              {t("docker.summary.free", { amount: formatBytes(Math.max(0, total - usedMemory)) })}
+              {t("docker.summary.containersUse", { amount: formatBytes(containersMemory) })}
+              {" · "}
+              {t("docker.summary.free", { amount: formatBytes(Math.max(0, total - used)) })}
             </div>
           </div>
           <div>
@@ -310,11 +370,11 @@ export function DockerTab() {
         {confirmAll && (
           <div
             role="alertdialog"
-            aria-label={t("docker.stopAll.title", { count: running.length })}
+            aria-label={tn("docker.stopAll.title", running.length)}
             className="rounded-2xl border border-rose-200 bg-rose-50 p-4 space-y-3"
             onKeyDown={(e) => e.key === "Escape" && setConfirmAll(false)}
           >
-            <div className="text-xs font-bold text-rose-900">{t("docker.stopAll.title", { count: running.length })}</div>
+            <div className="text-xs font-bold text-rose-900">{tn("docker.stopAll.title", running.length)}</div>
             <ul className="text-[11px] text-rose-900/80 space-y-0.5">
               {groupContainers(running).map((g) => (
                 <li key={g.project} className="flex justify-between font-mono">
@@ -324,7 +384,11 @@ export function DockerTab() {
               ))}
             </ul>
             <div className="text-[11px] text-rose-900">
-              {t("docker.stopAll.effect", { amount: formatBytes(usedMemory), from: percent, to: 0 })}
+              {t("docker.stopAll.effect", {
+                amount: formatBytes(containersMemory),
+                from: percent,
+                to: asPercent(Math.max(0, used - containersMemory)),
+              })}
             </div>
             <div className="flex gap-2">
               <button
@@ -353,11 +417,17 @@ export function DockerTab() {
             <button
               type="button"
               disabled={docker.busy}
-              onClick={() => void docker.run("stop", stopHeaviest)}
+              onClick={() => void docker.stop(stopHeaviest)}
               className="px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-600 hover:bg-amber-700 text-white disabled:opacity-40"
             >
-              {t("docker.pressure.stopHeaviest", { amount: formatBytes(sumMemory(stopHeaviest)) })}
+              {tn("docker.pressure.stopHeaviest", stopHeaviest.length, { amount: formatBytes(sumMemory(stopHeaviest)) })}
             </button>
+          </div>
+        )}
+
+        {!snapshot.metrics && (
+          <div className="rounded-2xl border border-[#e5dfd0] bg-[#f7f5ef] px-4 py-2.5 text-xs text-[#5d5648]">
+            {t("docker.noMetrics")}
           </div>
         )}
 
@@ -399,6 +469,8 @@ export function DockerTab() {
               ? tn("docker.notice.stopped", docker.notice.count, { amount: formatBytes(docker.notice.freedBytes) })
               : docker.notice.kind === "started"
                 ? tn("docker.notice.started", docker.notice.count)
+                : docker.notice.kind === "restarted"
+                  ? tn("docker.notice.restarted", docker.notice.count)
                 : t("docker.notice.error", { error: docker.notice.text || "" })}
           </span>
           {docker.notice.undoIds.length > 0 && (

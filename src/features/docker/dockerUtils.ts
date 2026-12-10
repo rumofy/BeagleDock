@@ -1,5 +1,5 @@
 import { decimal } from "../../i18n";
-import type { DockerContainer } from "../../types/api";
+import type { DockerContainer, DockerSnapshot } from "../../types/api";
 
 const GIB = 1024 ** 3;
 const MIB = 1024 ** 2;
@@ -13,8 +13,17 @@ export function formatBytes(bytes: number): string {
   return `${Math.round(bytes / 1024)} KB`;
 }
 
+/** Containers that hold memory: running, restarting and paused (frozen, not freed). */
 export function isLive(container: DockerContainer): boolean {
-  return container.state === "running" || container.state === "restarting";
+  return container.state === "running" || container.state === "restarting" || container.state === "paused";
+}
+
+/**
+ * Memory that counts toward the pressure: the whole machine's use on native Linux (the browser
+ * and IDEs compete with the containers), the containers' own use against the VM with Docker Desktop.
+ */
+export function usedMemory(snapshot: DockerSnapshot): number {
+  return snapshot.systemUsedBytes ?? sumMemory(snapshot.containers);
 }
 
 /** Share of the engine's memory in use: amber from 70%, red from 85%. */
@@ -87,12 +96,12 @@ function normalizePath(value: string): string {
   return value.replace(/\\/g, "/").replace(/\/+$/, "").toLowerCase();
 }
 
-/** Whether a stack lives in (or above) the folder of the conversation being used. */
+/** Whether the conversation's folder is the stack's folder or inside it. */
 export function isCurrentProject(workingDir: string, cwd: string | undefined): boolean {
   if (!workingDir || !cwd) return false;
   const dir = normalizePath(workingDir);
   const current = normalizePath(cwd);
-  return current === dir || current.startsWith(`${dir}/`) || dir.startsWith(`${current}/`);
+  return current === dir || current.startsWith(`${dir}/`);
 }
 
 export function sumMemory(containers: DockerContainer[]): number {
