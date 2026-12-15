@@ -57,6 +57,42 @@ test("Claude Code's /usage becomes the 5h and weekly quota", () => {
   assert.equal(usage.weeklyResetAt, "2026-11-07T05:00:00.000Z");
 });
 
+test("Claude Code 2.1.347's /usage with the elapsed-time segment still yields both quotas", () => {
+  // Captured from claude 2.1.347: "· 47m of 5h" / "· day 4 of 7" sits before "resets".
+  const text = `You are currently using your subscription to power your Claude Code usage
+
+Current session: 5% used · 47m of 5h · resets Oct 31, 3:20pm (America/Sao_Paulo)
+Current week (all models): 11% used · day 4 of 7 · resets Nov 7, 2am (America/Sao_Paulo)
+
+What's contributing to your usage?`;
+  const usage = parseClaudeUsage(claudeReport(text), now);
+  assert.equal(usage.window5hPercent, 5);
+  assert.equal(usage.weeklyPercent, 11);
+  assert.equal(usage.window5hResetAt, "2026-10-31T18:20:00.000Z");
+  assert.equal(usage.weeklyResetAt, "2026-11-07T05:00:00.000Z");
+});
+
+test("a disabled CLI isn't queried for usage", async () => {
+  const calls = [];
+  const usage = createProviderUsage({
+    find: (name) => `/bin/${name}`,
+    exec: async (bin) => {
+      calls.push(bin);
+      return { stdout: claudeReport(claudeText) };
+    },
+    spawn: () => {
+      throw new Error("codex must not start");
+    },
+    now: () => now,
+    waitMs: 1000,
+  });
+  const result = await usage.get(false, ["claude"]);
+  assert.deepEqual(calls, ["/bin/claude"]);
+  assert.equal(result.claude.window5hPercent, 1);
+  assert.equal(result.codex.window5hPercent, null);
+  assert.equal(result.codex.quotaError, null);
+});
+
 test("a Claude window that already reset doesn't show an old percentage", () => {
   const usage = parseClaudeUsage(claudeReport(claudeText), now + 7 * 3600000);
   assert.equal(usage.window5hPercent, null);

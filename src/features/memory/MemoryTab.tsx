@@ -3,7 +3,7 @@ import { MemoryExplorer } from "./MemoryExplorer";
 
 export function MemoryTab() {
   const {
-    providers,
+    enabledProviders: providers,
     userProfile,
     memoryStatus,
     refreshAIMemoryExplorer,

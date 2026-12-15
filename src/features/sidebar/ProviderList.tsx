@@ -15,7 +15,7 @@ import { sortByLastUpdate } from "../../lib/sessionOrder";
 
 import { getLocale, t } from "../../i18n";
 export function ProviderList() {
-  const { providers, handleCreateSession } = useApp();
+  const { enabledProviders: providers, handleCreateSession } = useApp();
   // A single clock for the list: the conversations' "cold" badge changes on a scale of minutes.
   const now = useNow(true, 60_000);
   // Quota details (reading, reset, tokens, groups): collapsed by default to leave room for the

@@ -9,7 +9,7 @@ const percentLabel = (value: number | null | undefined) =>
 
 /** Header button: continues the task in another CLI, in a new conversation. */
 export function ContinueInCliButton() {
-  const { providers, currentSession, handleContinueInCli } = useApp();
+  const { enabledProviders: providers, currentSession, handleContinueInCli } = useApp();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const targets = useMemo(
@@ -69,7 +69,7 @@ export function ContinueInCliButton() {
 
 /** Automatic suggestion when the current CLI's quota is nearly used. Informational only; you decide. */
 export function ContinuationBanner() {
-  const { providers, currentSession, currentProvider, handleContinueInCli, isExecutingPrompt } = useApp();
+  const { enabledProviders: providers, currentSession, currentProvider, handleContinueInCli, isExecutingPrompt } = useApp();
   const [dismissed, setDismissed] = useState<string | null>(null);
   const suggestion = useMemo(
     () => suggestContinuation(currentProvider, providers),

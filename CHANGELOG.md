@@ -4,6 +4,16 @@ All notable changes to BeagleDock are recorded here. The format follows [Keep a 
 
 ## [Unreleased]
 
+## [0.22.0] - 2026-12-15
+
+### Added
+
+- Settings → CLIs in use: turn off the CLIs you don't work with (Claude Code, Codex CLI, Antigravity). A CLI that's off leaves the sidebar, the new-chat, continue-in and memory-maintenance pickers, and BeagleDock stops checking its usage, models and updates in the background. Its conversations are kept and come back when it's turned on again; at least one CLI always stays in use.
+
+### Fixed
+
+- Claude Code's 5h and weekly usage showed "reported no quotas" since Claude Code 2.1.347, whose /usage report added the elapsed time before the reset.
+
 ## [0.21.0] - 2026-12-10
 
 ### Added
@@ -513,7 +523,8 @@ Primeira versão do **BeagleDock — Multi-CLI for Developers**.
 - Dados, identidade do cofre e identificadores internos anteriores preservados por compatibilidade.
 - Pacotes sem assinatura de código nesta versão; execução real das três CLIs em Windows e macOS ainda requer validação nessas plataformas.
 
-[Unreleased]: https://github.com/rumofy/BeagleDock/compare/v0.21.0...HEAD
+[Unreleased]: https://github.com/rumofy/BeagleDock/compare/v0.22.0...HEAD
+[0.22.0]: https://github.com/rumofy/BeagleDock/compare/v0.21.0...v0.22.0
 [0.21.0]: https://github.com/rumofy/BeagleDock/compare/v0.20.0...v0.21.0
 [0.20.0]: https://github.com/rumofy/BeagleDock/compare/v0.19.4...v0.20.0
 [0.19.4]: https://github.com/rumofy/BeagleDock/compare/v0.19.3...v0.19.4

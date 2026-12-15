@@ -18,6 +18,7 @@ import { useDocker } from "../features/docker/useDocker";
 import { useUserProfile } from "./useUserProfile";
 import { useWorkspaces } from "./useWorkspaces";
 import { resolveLocale, setLocale, t } from "../i18n";
+import { cliEnabled } from "../../shared/cli-selection.mjs";
 
 function useAppStateValue() {
   const ui = useUi();
@@ -150,10 +151,14 @@ function useAppStateValue() {
     }
   }, [sessions.currentSession?.ptyLog?.length]);
 
+  // The CLIs in use (Settings → CLIs in use); `providers` keeps all of them for lookups.
+  const enabledProviders = providers.filter((p) => cliEnabled(settings.settings, p.id));
+
   return {
     ...ui,
     ...notifications,
     providers,
+    enabledProviders,
     setProviders,
     userProfile,
     workspaces,

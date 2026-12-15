@@ -1,4 +1,5 @@
 import { CliSettingsCard } from "./CliSettingsCard";
+import { CliSelectionCard } from "./CliSelectionCard";
 import { ApiKeysCard } from "./ApiKeysCard";
 import { AppearanceCard } from "./AppearanceCard";
 import { BackgroundCard } from "./BackgroundCard";
@@ -17,6 +18,7 @@ export function SettingsTab() {
                 <ConversationModeCard />
                 <NewChatDefaultsCard />
                 <VoiceDictationCard />
+                <CliSelectionCard />
                 <CliSettingsCard />
                 <ApiKeysCard />
               </div>

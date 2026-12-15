@@ -54,6 +54,7 @@ const { createReviewNotesStore } = require("./review-notes");
 const { transcribeAudio, findLocalEngine } = require("./transcription");
 const { createSpeechModels } = require("./speech-models");
 const { inspectWorkspace, validateWorkspaceEdit } = require("./workspace-status");
+const { cliEnabled, enabledClis } = require("../shared/cli-selection.mjs");
 const nativeCommands = createNativeCommands();
 const agyUsage = createAgyUsage();
 const providerUsage = createProviderUsage({
@@ -111,6 +112,14 @@ const {
   setNativeSession,
   dbPath,
 } = require("./database");
+// The CLIs in use (Settings): one turned off isn't queried for usage, models or updates.
+let cliSelection = {};
+const cliSelectionReady = getAppSettings()
+  .then((saved) => {
+    cliSelection = { disabledClis: saved?.disabledClis };
+  })
+  .catch(() => {});
+const cliOn = (id) => cliEnabled(cliSelection, id);
 
 const globalPermissions =
   require("./global-permissions").createGlobalPermissions();
@@ -181,6 +190,7 @@ async function runPendingUpdate() {
 
 function scheduleCliUpdates(tools, releases) {
   for (const id of ["claude", "codex", "antigravity"]) {
+    if (!cliOn(id)) continue;
     const version = releases[id]?.version;
     if (!tools[id]?.installed || !newer(version, tools[id].version)) continue;
     const previous = automaticAttempts.get(id);
@@ -299,14 +309,14 @@ async function getRealQuotaMetrics() {
         ]),
       ),
     ),
-    providerUsage.get(),
-    agyUsage.get(),
+    cliSelectionReady.then(() => providerUsage.get(false, enabledClis(cliSelection))),
+    cliSelectionReady.then(() => (cliOn("antigravity") ? agyUsage.get() : null)),
   ]);
   // Quota comes from the CLIs themselves (Claude Code's /usage, Codex's app-server limits);
   // local logs only provide tokens. No reading quotas from logs or per model.
   for (const id of ["claude", "codex"])
     metrics[id] = { ...metrics[id], ...live[id] };
-  metrics.antigravity = { ...metrics.antigravity, ...liveAgy };
+  if (liveAgy) metrics.antigravity = { ...metrics.antigravity, ...liveAgy };
   lastMetrics = metrics;
   return metrics;
 }
@@ -658,7 +668,10 @@ async function pushToolsUpdate() {
       catalogs.detect(),
       getRealQuotaMetrics(),
     ]);
-    ecosystem.observe(tools);
+    // A CLI turned off gets no "new version"/"new models" notices.
+    ecosystem.observe(
+      Object.fromEntries(Object.entries(tools).filter(([id]) => cliOn(id) || !providerNames[id])),
+    );
     void ecosystem.check().catch(() => {});
     const updates = ecosystem.get();
     sendToRenderer("tools-update", { tools, quotas, updates });
@@ -1624,6 +1637,10 @@ module.exports.ready = app.whenReady().then(async () => {
         background.setRunInBackground(settingsObj.runInBackground !== false);
       if (Object.hasOwn(settingsObj || {}, "desktopNotifications"))
         background.setPopups(settingsObj.desktopNotifications !== false);
+      if (Object.hasOwn(settingsObj || {}, "disabledClis") && result?.success) {
+        cliSelection = { disabledClis: result.settings?.disabledClis };
+        void pushToolsUpdate().catch(() => {});
+      }
       return result;
     } catch (e) {
       return { success: false, error: e.message };
@@ -1824,18 +1841,12 @@ module.exports.ready = app.whenReady().then(async () => {
     pushToolsUpdate().then(({ tools, updates }) => scheduleCliUpdates(tools, updates.releases)).catch(() => {});
   }, 15000);
   // Refreshing a remote CLI catalog never delays usage updates.
-  catalogs
-    .refreshAgy()
-    .then(() => pushToolsUpdate())
-    .catch(() => {});
-  modelTimer = setInterval(
-    () =>
-      catalogs
-        .refreshAgy()
-        .then(() => pushToolsUpdate())
-        .catch(() => {}),
-    60000,
-  );
+  const refreshAgyModels = () =>
+    cliSelectionReady
+      .then(() => (cliOn("antigravity") ? catalogs.refreshAgy().then(() => pushToolsUpdate()) : null))
+      .catch(() => {});
+  void refreshAgyModels();
+  modelTimer = setInterval(refreshAgyModels, 60000);
   modelTimer.unref();
 
   app.on("activate", () => {

@@ -130,14 +130,14 @@ function parseClaudeUsage(stdout, now = Date.now()) {
   if (report?.is_error || !text)
     throw new Error(t("usage.claudeInvalidUsage"));
   const find = (label) => {
+    // "Current session: 5% used · 47m of 5h · resets Dec 15, 12:30pm (America/Sao_Paulo)".
+    // Since 2.1.347 extra "·" segments (elapsed time) may sit between "used" and "resets".
     const line = text.match(
-      new RegExp(
-        `^\\s*${label}:\\s*(\\d+(?:\\.\\d+)?)%\\s*used(?:\\s*·\\s*resets\\s*(.+))?\\s*$`,
-        "im",
-      ),
+      new RegExp(`^\\s*${label}:\\s*(\\d+(?:\\.\\d+)?)%\\s*used\\b(.*)$`, "im"),
     );
     if (!line) return { percent: null, resetAt: null };
-    const resetAt = parseResetLabel(line[2], now);
+    const reset = line[2].match(/·\s*resets\s*(.+?)\s*$/i);
+    const resetAt = parseResetLabel(reset?.[1], now);
     // A window that already reset no longer applies: don't show an old percentage.
     if (resetAt && Date.parse(resetAt) <= now)
       return { percent: null, resetAt };
@@ -146,9 +146,7 @@ function parseClaudeUsage(stdout, now = Date.now()) {
   const session = find("Current session");
   const week = find("Current week \\(all models\\)");
   if (session.percent === null && week.percent === null)
-    throw new Error(
-      t("usage.claudeNoQuotas"),
-    );
+    throw new Error(t("usage.claudeNoQuotas"));
   return {
     window5hPercent: session.percent,
     weeklyPercent: week.percent,
@@ -419,11 +417,11 @@ function createProviderUsage({
     });
   };
   return {
-    get: async (force = false) => {
-      const [claude, codex] = await Promise.all([
-        bounded("claude", force),
-        bounded("codex", force),
-      ]);
+    // `enabled`: the CLIs in use (Settings); one turned off isn't started at all.
+    get: async (force = false, enabled = ["claude", "codex"]) => {
+      const read = (id) =>
+        enabled.includes(id) ? bounded(id, force) : Promise.resolve(empty());
+      const [claude, codex] = await Promise.all([read("claude"), read("codex")]);
       return { claude, codex };
     },
   };
