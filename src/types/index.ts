@@ -282,6 +282,8 @@ export interface AppSettings {
   language?: "en" | "es" | "pt-BR";
   /** Interface zoom factor (0.7 to 1.6). */
   zoomFactor?: number;
+  /** CLIs the user doesn't work with: hidden and never queried (default: none). */
+  disabledClis?: AIProviderId[];
   /** Keep the app in the tray when the window closes (default: on). */
   runInBackground?: boolean;
   /** System pop-ups for pending permissions and new replies with the window out of view (default: on). */

@@ -8,7 +8,7 @@ import type { AppSettings } from "../../types";
 import { t } from "../../i18n";
 /** New chats: repeat the model, reasoning level and permission of each CLI's last conversation. */
 export function NewChatDefaultsCard() {
-  const { settings, setSettings, setAppError, providers } = useApp();
+  const { settings, setSettings, setAppError, enabledProviders: providers } = useApp();
   const enabled = settings.rememberSessionChoices === true;
 
   const save = async (rememberSessionChoices: boolean) => {
